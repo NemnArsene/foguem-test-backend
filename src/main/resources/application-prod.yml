@@ -1,0 +1,7 @@
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    com.orderly.api: INFO
+    org.springframework: WARN

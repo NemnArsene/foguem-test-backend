@@ -1,0 +1,15 @@
+package com.orderly.api.common.error;
+
+public enum ErrorCode {
+    VALIDATION_ERROR,
+    UNAUTHORIZED,
+    FORBIDDEN,
+    NOT_FOUND,
+    CONFLICT,
+    INSUFFICIENT_STOCK,
+    INVALID_STATUS_TRANSITION,
+    EMAIL_ALREADY_USED,
+    PRODUCT_ALREADY_EXISTS,
+    EXPORT_LIMIT_EXCEEDED,
+    INTERNAL_ERROR
+}

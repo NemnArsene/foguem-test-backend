@@ -9,6 +9,8 @@ import com.orderly.api.common.error.ErrorCode;
 import com.orderly.api.user.entity.Client;
 import com.orderly.api.user.entity.User;
 import com.orderly.api.user.repository.UserRepository;
+import com.orderly.api.user.service.UserAuthorizationService;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserAuthorizationService userAuthorizationService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -46,7 +49,8 @@ public class AuthService {
         log.info("Client registered userId={} region={}", saved.getId(), client.getRegion());
 
         JwtService.TokenResult tokenResult = jwtService.generateToken(saved);
-        return new AuthResponse(tokenResult.token(), tokenResult.expiresAt(), UserProfileResponse.from(saved));
+        List<String> permissions = userAuthorizationService.resolveEffectiveCodeList(saved);
+        return new AuthResponse(tokenResult.token(), tokenResult.expiresAt(), UserProfileResponse.from(saved, permissions));
     }
 
     @Transactional(readOnly = true)
@@ -61,14 +65,16 @@ public class AuthService {
 
         JwtService.TokenResult tokenResult = jwtService.generateToken(user);
         log.info("User logged in userId={} role={}", user.getId(), user.getRole());
-        return new AuthResponse(tokenResult.token(), tokenResult.expiresAt(), UserProfileResponse.from(user));
+        List<String> permissions = userAuthorizationService.resolveEffectiveCodeList(user);
+        return new AuthResponse(tokenResult.token(), tokenResult.expiresAt(), UserProfileResponse.from(user, permissions));
     }
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> ApiException.notFound("User account not found."));
-        return UserProfileResponse.from(user);
+        List<String> permissions = userAuthorizationService.resolveEffectiveCodeList(user);
+        return UserProfileResponse.from(user, permissions);
     }
 
     private String normalizeOptional(String value) {

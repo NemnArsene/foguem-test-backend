@@ -115,6 +115,11 @@ public class UserAuthorizationService {
     }
 
     @Transactional(readOnly = true)
+    public List<String> resolveEffectiveCodeList(User user) {
+        return new TreeSet<>(resolveEffectiveCodes(user.getId(), user.getRole())).stream().toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<UserAuthorizationItemResponse> getUserAuthorizations(User user) {
         Set<String> roleDefaults = RolePermissions.permissionsFor(user.getRole());
         Set<String> effective = resolveEffectiveCodes(user.getId(), user.getRole());

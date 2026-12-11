@@ -43,14 +43,20 @@ Services démarrés :
 
 ### En local sans Docker API
 
-Créer la base dédiée dans votre instance PostgreSQL :
+1. Copier `.env.example` vers `.env` et adapter les valeurs (PostgreSQL, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. Créer la base dédiée dans votre instance PostgreSQL :
 
 ```sql
 CREATE USER orderly_app WITH PASSWORD 'change-me';
 CREATE DATABASE orderly OWNER orderly_app;
 ```
 
-Puis lancer :
+3. Puis lancer (Spring Boot charge automatiquement `.env` grâce à `spring.config.import`) :
 
 ```bash
 ./mvnw spring-boot:run

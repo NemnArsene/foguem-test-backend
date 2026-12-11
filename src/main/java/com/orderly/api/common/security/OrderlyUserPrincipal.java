@@ -19,12 +19,16 @@ public class OrderlyUserPrincipal implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
 
     public OrderlyUserPrincipal(User user) {
+        this(user, RolePermissions.authoritiesFor(user.getRole()));
+    }
+
+    public OrderlyUserPrincipal(User user, Collection<? extends GrantedAuthority> authorities) {
         this.id = user.getId();
         this.email = user.getEmail();
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole();
         this.enabled = user.isEnabled();
-        this.authorities = RolePermissions.authoritiesFor(user.getRole());
+        this.authorities = authorities;
     }
 
     @Override

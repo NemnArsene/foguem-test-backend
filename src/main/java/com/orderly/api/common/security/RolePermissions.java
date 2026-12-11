@@ -31,6 +31,7 @@ public final class RolePermissions {
                 permission(Resource.ORDER, Action.UPDATE),
                 permission(Resource.ORDER, Action.EXPORT),
                 permission(Resource.USER, Action.VIEW),
+                permission(Resource.USER, Action.UPDATE),
                 permission(Resource.USER, Action.DELETE),
                 permission(Resource.USER, Action.EXPORT)
         ));
@@ -41,6 +42,16 @@ public final class RolePermissions {
 
     public static String permission(Resource resource, Action action) {
         return resource.name() + ":" + action.name();
+    }
+
+    public static Set<String> permissionsFor(UserRole role) {
+        return PERMISSIONS.getOrDefault(role, Set.of());
+    }
+
+    public static Set<String> allDefinedPermissions() {
+        Set<String> all = new HashSet<>();
+        PERMISSIONS.values().forEach(all::addAll);
+        return Set.copyOf(all);
     }
 
     public static Set<GrantedAuthority> authoritiesFor(UserRole role) {

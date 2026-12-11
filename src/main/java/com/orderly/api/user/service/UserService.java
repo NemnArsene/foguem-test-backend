@@ -3,7 +3,10 @@ package com.orderly.api.user.service;
 import com.orderly.api.common.error.ApiException;
 import com.orderly.api.common.error.ErrorCode;
 import com.orderly.api.common.persistence.PageResponse;
+import com.orderly.api.user.dto.UpdateUserRequest;
+import com.orderly.api.user.dto.UserDetailResponse;
 import com.orderly.api.user.dto.UserSummaryResponse;
+import com.orderly.api.user.entity.Client;
 import com.orderly.api.user.entity.User;
 import com.orderly.api.user.entity.UserRole;
 import com.orderly.api.user.repository.UserRepository;
@@ -30,6 +33,7 @@ public class UserService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final UserRepository userRepository;
+    private final UserAuthorizationService userAuthorizationService;
 
     @Transactional(readOnly = true)
     public PageResponse<UserSummaryResponse> listUsers(String search, UserRole role, int page, int size, String sort) {
@@ -53,10 +57,47 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserSummaryResponse getUser(UUID id) {
+    public UserDetailResponse getUser(UUID id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("User account not found."));
-        return UserSummaryResponse.from(user);
+        return UserDetailResponse.from(user, userAuthorizationService.getUserAuthorizations(user));
+    }
+
+    @Transactional
+    public UserDetailResponse updateUser(UUID targetUserId, UpdateUserRequest request, UUID currentUserId) {
+        User user = userRepository.findById(targetUserId)
+                .orElseThrow(() -> ApiException.notFound("User account not found."));
+
+        if (targetUserId.equals(currentUserId) && Boolean.FALSE.equals(request.enabled())) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION_ERROR, "You cannot disable your own account.");
+        }
+
+        user.setFirstName(request.firstName().trim());
+        user.setLastName(request.lastName().trim());
+        user.setEnabled(Boolean.TRUE.equals(request.enabled()));
+
+        if (user instanceof Client client) {
+            client.setPhone(normalizeOptional(request.phone()));
+            if (request.region() != null) {
+                client.setRegion(request.region());
+            }
+        }
+
+        User saved = userRepository.save(user);
+        if (request.authorizationCodes() != null) {
+            userAuthorizationService.updateUserAuthorizations(saved, request.authorizationCodes());
+        }
+
+        log.info("User updated targetUserId={} byAdminId={}", targetUserId, currentUserId);
+        return UserDetailResponse.from(saved, userAuthorizationService.getUserAuthorizations(saved));
+    }
+
+    private String normalizeOptional(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional

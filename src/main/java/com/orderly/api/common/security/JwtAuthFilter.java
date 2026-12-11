@@ -4,6 +4,7 @@ import com.orderly.api.auth.service.JwtService;
 import com.orderly.api.common.logging.RequestLoggingFilter;
 import com.orderly.api.user.entity.User;
 import com.orderly.api.user.repository.UserRepository;
+import com.orderly.api.user.service.UserAuthorizationService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +26,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 @Slf4j
 @Component
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -31,6 +34,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final UserAuthorizationService userAuthorizationService;
 
     @Override
     protected void doFilterInternal(
@@ -54,7 +58,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             UUID userId = jwtService.extractUserId(token);
             Optional<User> userOpt = userRepository.findById(userId);
             if (userOpt.isPresent() && userOpt.get().isEnabled()) {
-                OrderlyUserPrincipal principal = new OrderlyUserPrincipal(userOpt.get());
+                User user = userOpt.get();
+                OrderlyUserPrincipal principal = new OrderlyUserPrincipal(
+                        user,
+                        userAuthorizationService.authoritiesFor(user)
+                );
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         principal,
                         null,

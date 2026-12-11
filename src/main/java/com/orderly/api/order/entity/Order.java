@@ -42,7 +42,7 @@ public class Order extends BaseEntity {
     @Column(name = "client_id", insertable = false, updatable = false)
     private UUID clientId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "client_id", nullable = false)
     @NotFound(action = NotFoundAction.IGNORE)
     private Client client;

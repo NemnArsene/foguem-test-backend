@@ -34,7 +34,7 @@ public class OrderItem extends BaseEntity {
     @Column(name = "product_id", insertable = false, updatable = false)
     private UUID productId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "product_id", nullable = false)
     @NotFound(action = NotFoundAction.IGNORE)
     private Product product;

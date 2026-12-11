@@ -1,12 +1,13 @@
 spring:
+  output:
+    ansi:
+      enabled: always
   jpa:
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    show-sql: false
 
 logging:
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId:-none}] [%X{userId:-anon}] %logger{36} - %msg%n"
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%-5level) %clr([%X{requestId:-system}]){magenta} %clr([%X{userId:-anon}]){cyan} %clr(%-36.36logger{35}){blue} %clr(-){faint} %msg%n%wEx"
   level:
     com.orderly.api: DEBUG
+    org.hibernate.SQL: WARN

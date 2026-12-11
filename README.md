@@ -1,0 +1,72 @@
+# Orderly API (`foguem-test-backend`)
+
+API REST Spring Boot 3.4+ / PostgreSQL 16 pour la gestion d'un catalogue de produits, de paniers et de commandes avec gestion transactionnelle du stock, authentification JWT et exports Excel/PDF.
+
+## Correspondance avec le sujet
+
+- **Rôles** : `CLIENT` correspond au rôle `USER` du sujet ; `ADMIN` correspond au rôle administrateur.
+- **Statuts de commande** (stockés en base sous forme d'entiers) :
+  - `200` → `PENDING` (`EN_ATTENTE`)
+  - `300` → `PAID` (`PAYEE`)
+  - `400` → `CANCELLED` (`ANNULEE`)
+
+## Choix techniques principaux
+
+- **Sécurité deny-by-default** : toute route exige un JWT valide sauf la liste blanche (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/products/**`, Swagger UI, `/actuator/health`). Permissions centralisées dans `RolePermissions` (`Resource` × `Action` : `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `EXPORT`) et vérifiées par `@PreAuthorize`.
+- **Gestion du stock transactionnelle** : `OrderService.placeOrder` verrouille les produits avec `PESSIMISTIC_WRITE` triés par `id` (prévention des interblocages), vérifie tout le stock avant modification, calcule le total côté serveur et décrémente dans une seule transaction. L'annulation restitue le stock dans une transaction atomique et empêche la double restitution.
+- **Soft delete & audit** : `@SQLDelete` + `@SQLRestriction("deleted_at IS NULL")` sur toutes les entités, index uniques partiels en PostgreSQL (`V1__init.sql`), instantané `productName` et `unitPrice` sur `OrderItem`.
+- **Logs structurés** : SLF4J + Logback avec `requestId` (MDC + en-tête `X-Request-Id`), format lisible en `dev`, JSON structuré (`logstash`) en `prod`.
+
+## Variables d'environnement
+
+Copier `.env.example` vers `.env` :
+
+- `DB_URL` : URL JDBC PostgreSQL (ex. `jdbc:postgresql://localhost:5432/orderly`)
+- `DB_USERNAME` / `DB_PASSWORD` : identifiants PostgreSQL
+- `JWT_SECRET` : secret HMAC ≥ 32 caractères (256 bits)
+- `JWT_EXPIRATION_MINUTES` : durée de validité du jeton (défaut `120`)
+- `APP_CORS_ALLOWED_ORIGINS` : origines autorisées (ex. `http://localhost:3000`)
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` : compte administrateur créé automatiquement au démarrage s'il n'existe pas
+
+## Lancement
+
+### Avec Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Services démarrés :
+- PostgreSQL 16 sur le port `5432`
+- API Spring Boot sur le port `8080`
+- Swagger UI : `http://localhost:8080/swagger-ui.html`
+
+### En local sans Docker API
+
+Créer la base dédiée dans votre instance PostgreSQL :
+
+```sql
+CREATE USER orderly_app WITH PASSWORD 'change-me';
+CREATE DATABASE orderly OWNER orderly_app;
+```
+
+Puis lancer :
+
+```bash
+./mvnw spring-boot:run
+```
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+- Tests unitaires (`OrderServiceTest`, `OrderStatusTest`) : création de commande, stock insuffisant, annulation/restitution, transitions de statut, contrôle d'accès propriétaire.
+- Tests d'intégration (`OrderFlowIntegrationTest`, `SecurityEndpointsTest` via Testcontainers PostgreSQL + MockMvc) : cycle complet inscription → commande → annulation, commandes concurrentes, vérification deny-by-default.
+
+## Périmètre non implémenté (volontaire)
+
+- Pas de refresh token (le jeton expire après 2 h conformément à la demande de redirection vers la connexion).
+- Pas de rate limiting sur `/auth/login` et `/auth/register`.
+- Pas de workflow GitHub Actions CI.

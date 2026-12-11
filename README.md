@@ -12,7 +12,7 @@ API REST Spring Boot 3.4+ / PostgreSQL 16 pour la gestion d'un catalogue de prod
 
 ## Choix techniques principaux
 
-- **Sécurité deny-by-default** : toute route exige un JWT valide sauf la liste blanche (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/products/**`, Swagger UI, `/actuator/health`). Permissions centralisées dans `RolePermissions` (`Resource` × `Action` : `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `EXPORT`) et vérifiées par `@PreAuthorize`.
+- **Sécurité deny-by-default** : toute route exige un JWT valide sauf la liste blanche (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/products/**`, Swagger UI, `/actuator/health`). Permissions centralisées dans `RolePermissions` (`Resource` × `Action` : `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `EXPORT`) et vérifiées par `@PreAuthorize`.
 - **Gestion du stock transactionnelle** : `OrderService.placeOrder` verrouille les produits avec `PESSIMISTIC_WRITE` triés par `id` (prévention des interblocages), vérifie tout le stock avant modification, calcule le total côté serveur et décrémente dans une seule transaction. L'annulation restitue le stock dans une transaction atomique et empêche la double restitution.
 - **Soft delete & audit** : `@SQLDelete` + `@SQLRestriction("deleted_at IS NULL")` sur toutes les entités, index uniques partiels en PostgreSQL (`V1__init.sql`), instantané `productName` et `unitPrice` sur `OrderItem`.
 - **Logs structurés** : SLF4J + Logback avec `requestId` (MDC + en-tête `X-Request-Id`), format lisible en `dev`, JSON structuré (`logstash`) en `prod`.
@@ -38,8 +38,8 @@ docker compose up --build
 
 Services démarrés :
 - PostgreSQL 16 sur le port `5432`
-- API Spring Boot sur le port `8080`
-- Swagger UI : `http://localhost:8080/swagger-ui.html`
+- API Spring Boot (`/api/v1`) sur le port `8080`
+- Swagger UI : `http://localhost:8080/api/v1/swagger-ui.html` (spec OpenAPI : `/api/v1/api-docs`)
 
 ### En local sans Docker API
 
@@ -61,6 +61,13 @@ CREATE DATABASE orderly OWNER orderly_app;
 ```bash
 ./mvnw spring-boot:run
 ```
+
+## Scripts (autorisations & mocks)
+
+Voir [`scripts/README.md`](scripts/README.md) :
+- `.\scripts\check-authorizations.ps1` : vérifie la cohérence entre contrôleurs, `RolePermissions` et tables `authorizations` / `role_authorizations`.
+- `.\scripts\seed-authorizations.ps1` : insère/synchronise les autorisations et associations de rôles en base.
+- `.\scripts\seed-mock-data.ps1` : insère des clients, produits et commandes de démonstration.
 
 ## Tests
 

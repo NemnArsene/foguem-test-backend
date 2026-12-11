@@ -20,8 +20,7 @@ public record UserProfileResponse(
         String phone,
         Region region,
         List<String> authorizations,
-        List<String> authorizationKeys
-) {
+        List<String> authorizationKeys) {
     public static UserProfileResponse from(User user) {
         List<String> defaultCodes = new TreeSet<>(RolePermissions.permissionsFor(user.getRole())).stream().toList();
         return from(user, defaultCodes);

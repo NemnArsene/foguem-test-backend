@@ -53,11 +53,10 @@ class SecurityEndpointsTest {
     }
 
     private static final Set<String> PUBLIC_ENDPOINTS = Set.of(
-            "POST /api/auth/register",
-            "POST /api/auth/login",
-            "GET /api/products",
-            "GET /api/products/{id}"
-    );
+            "POST /api/v1/auth/register",
+            "POST /api/v1/auth/login",
+            "GET /api/v1/products",
+            "GET /api/v1/products/{id}");
 
     @Autowired
     private MockMvc mockMvc;
@@ -76,12 +75,15 @@ class SecurityEndpointsTest {
         int checked = 0;
 
         for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.entrySet()) {
+            if (!entry.getValue().getBeanType().getPackageName().startsWith("com.orderly.api")) {
+                continue;
+            }
             RequestMappingInfo info = entry.getKey();
             Set<String> patterns = info.getPatternValues();
             Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
 
             for (String pattern : patterns) {
-                if (!pattern.startsWith("/api/")) {
+                if (!pattern.startsWith("/api/v1/")) {
                     continue;
                 }
                 for (RequestMethod method : methods) {
@@ -115,29 +117,29 @@ class SecurityEndpointsTest {
                 }
                 """;
         @SuppressWarnings("null")
-        MvcResult result = mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerPayload))
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registerPayload))
                 .andExpect(status().isCreated())
                 .andReturn();
 
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
         String clientToken = json.get("accessToken").asText();
 
-        mockMvc.perform(post("/api/products")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Forbidden Item\",\"price\":1000,\"stock\":5}"))
+        mockMvc.perform(post("/api/v1/products")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Forbidden Item\",\"price\":1000,\"stock\":5}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
-        mockMvc.perform(get("/api/orders/export")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken))
+        mockMvc.perform(get("/api/v1/orders/export")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
-        mockMvc.perform(get("/api/users")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken))
+        mockMvc.perform(get("/api/v1/users")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }

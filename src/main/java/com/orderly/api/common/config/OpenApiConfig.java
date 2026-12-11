@@ -17,9 +17,9 @@ public class OpenApiConfig {
     public OpenAPI orderlyOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Orderly API")
-                        .version("1.0.0")
-                        .description("Product catalog and transactional order management API"))
+                        .title("Orderly API (v1)")
+                        .version("v1")
+                        .description("Product catalog and transactional order management API (/api/v1)"))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_SCHEME, new SecurityScheme()

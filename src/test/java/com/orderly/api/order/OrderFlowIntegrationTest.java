@@ -68,7 +68,7 @@ class OrderFlowIntegrationTest {
                 }
                 """;
 
-        MvcResult productResult = mockMvc.perform(post("/api/products")
+        MvcResult productResult = mockMvc.perform(post("/api/v1/products")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createProductJson))
@@ -84,7 +84,7 @@ class OrderFlowIntegrationTest {
                 }
                 """.formatted(productId);
 
-        MvcResult orderResult = mockMvc.perform(post("/api/orders")
+        MvcResult orderResult = mockMvc.perform(post("/api/v1/orders")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(orderJson))
@@ -95,11 +95,11 @@ class OrderFlowIntegrationTest {
                 .andReturn();
         String orderId = objectMapper.readTree(orderResult.getResponse().getContentAsString()).get("id").asText();
 
-        mockMvc.perform(get("/api/products/{id}", productId))
+        mockMvc.perform(get("/api/v1/products/{id}", productId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stock").value(2));
 
-        mockMvc.perform(patch("/api/orders/{id}/cancel", orderId)
+        mockMvc.perform(patch("/api/v1/orders/{id}/cancel", orderId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"CUSTOMER_REQUEST\",\"comment\":\"Ordered by mistake\"}"))
@@ -107,7 +107,7 @@ class OrderFlowIntegrationTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.statusLabel").value("CANCELLED"));
 
-        mockMvc.perform(get("/api/products/{id}", productId))
+        mockMvc.perform(get("/api/v1/products/{id}", productId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stock").value(5));
     }
@@ -118,7 +118,7 @@ class OrderFlowIntegrationTest {
         String client1Token = registerClient("concurrent1@orderly.local", "BuyerPass123!", "CENTRE");
         String client2Token = registerClient("concurrent2@orderly.local", "BuyerPass123!", "WEST");
 
-        MvcResult productResult = mockMvc.perform(post("/api/products")
+        MvcResult productResult = mockMvc.perform(post("/api/v1/products")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Limited SSD\",\"price\":45000.00,\"stock\":3}"))
@@ -142,7 +142,7 @@ class OrderFlowIntegrationTest {
                 () -> {
                     ready.countDown();
                     start.await();
-                    return mockMvc.perform(post("/api/orders")
+                    return mockMvc.perform(post("/api/v1/orders")
                                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + client1Token)
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content(orderPayload))
@@ -153,7 +153,7 @@ class OrderFlowIntegrationTest {
                 () -> {
                     ready.countDown();
                     start.await();
-                    return mockMvc.perform(post("/api/orders")
+                    return mockMvc.perform(post("/api/v1/orders")
                                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + client2Token)
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content(orderPayload))
@@ -178,7 +178,7 @@ class OrderFlowIntegrationTest {
 
         assertThat(statuses).containsExactlyInAnyOrder(201, 409);
 
-        MvcResult updatedProduct = mockMvc.perform(get("/api/products/{id}", productId))
+        MvcResult updatedProduct = mockMvc.perform(get("/api/v1/products/{id}", productId))
                 .andExpect(status().isOk())
                 .andReturn();
         int remainingStock = objectMapper.readTree(updatedProduct.getResponse().getContentAsString()).get("stock").asInt();
@@ -186,7 +186,7 @@ class OrderFlowIntegrationTest {
     }
 
     private String login(String email, String password) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/auth/login")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)))
                 .andExpect(status().isOk())
@@ -206,7 +206,7 @@ class OrderFlowIntegrationTest {
                   "region": "%s"
                 }
                 """.formatted(email, password, region);
-        MvcResult result = mockMvc.perform(post("/api/auth/register")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated())

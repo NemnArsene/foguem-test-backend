@@ -20,8 +20,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestLoggingFilter extends OncePerRequestFilter {
 
+    public static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
-    public static final String MDC_REQUEST_ID = "requestId";
+    public static final String MDC_CORRELATION_ID = "correlationId";
     public static final String MDC_USER_ID = "userId";
 
     @Override
@@ -30,11 +31,18 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        String requestId = UUID.randomUUID().toString();
+        String incoming = request.getHeader(CORRELATION_ID_HEADER);
+        if (incoming == null || incoming.isBlank()) {
+            incoming = request.getHeader(REQUEST_ID_HEADER);
+        }
+        String correlationId = (incoming != null && !incoming.isBlank())
+                ? incoming.trim()
+                : UUID.randomUUID().toString();
         long startNanos = System.nanoTime();
 
-        MDC.put(MDC_REQUEST_ID, requestId);
-        response.setHeader(REQUEST_ID_HEADER, requestId);
+        MDC.put(MDC_CORRELATION_ID, correlationId);
+        response.setHeader(CORRELATION_ID_HEADER, correlationId);
+        response.setHeader(REQUEST_ID_HEADER, correlationId);
 
         try {
             filterChain.doFilter(request, response);
@@ -45,7 +53,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
                     request.getRequestURI(),
                     response.getStatus(),
                     durationMs);
-            MDC.remove(MDC_REQUEST_ID);
+            MDC.remove(MDC_CORRELATION_ID);
             MDC.remove(MDC_USER_ID);
         }
     }

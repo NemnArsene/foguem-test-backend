@@ -7,7 +7,7 @@ spring:
 
 logging:
   pattern:
-    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%-5level) %clr([%X{requestId:-system}]){magenta} %clr([%X{userId:-anon}]){cyan} %clr(%-36.36logger{35}){blue} %clr(-){faint} %msg%n%wEx"
+    console: "%clr([${spring.application.name:orderly-api}]){cyan} %clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%-5level) %clr([correlationId=%X{correlationId:-system}]){magenta} %clr([userId=%X{userId:-anon}]){cyan} %clr(%-36.36logger{35}){blue} %clr(-){faint} %msg%n%wEx"
   level:
     com.orderly.api: DEBUG
     org.hibernate.SQL: WARN

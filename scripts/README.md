@@ -59,3 +59,11 @@ Exécute d'abord `check-authorizations`, bloque le démarrage en cas de dérive,
 ```powershell
 .\scripts\start.ps1
 ```
+
+## 6. Générer un secret JWT aléatoire (`generate-jwt-secret`)
+
+Génère un secret aléatoire cryptographique de 384 bits encodé en Base64 à coller dans `.env` (`JWT_SECRET`) :
+
+```powershell
+.\scripts\generate-jwt-secret.ps1
+```

@@ -15,7 +15,7 @@ API REST Spring Boot 3.4+ / PostgreSQL 16 pour la gestion d'un catalogue de prod
 - **Sécurité deny-by-default** : toute route exige un JWT valide sauf la liste blanche (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/products/**`, Swagger UI, `/actuator/health`). Permissions centralisées dans `RolePermissions` (`Resource` × `Action` : `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `EXPORT`) et vérifiées par `@PreAuthorize`.
 - **Gestion du stock transactionnelle** : `OrderService.placeOrder` verrouille les produits avec `PESSIMISTIC_WRITE` triés par `id` (prévention des interblocages), vérifie tout le stock avant modification, calcule le total côté serveur et décrémente dans une seule transaction. L'annulation restitue le stock dans une transaction atomique et empêche la double restitution.
 - **Soft delete & audit** : `@SQLDelete` + `@SQLRestriction("deleted_at IS NULL")` sur toutes les entités, index uniques partiels en PostgreSQL (`V1__init.sql`), instantané `productName` et `unitPrice` sur `OrderItem`.
-- **Logs structurés** : SLF4J + Logback avec `requestId` (MDC + en-tête `X-Request-Id`), format lisible en `dev`, JSON structuré (`logstash`) en `prod`.
+- **Logs structurés** : SLF4J + Logback avec nom du service (`[orderly-api]`), `correlationId` (MDC + en-têtes `X-Correlation-Id` / `X-Request-Id`), format lisible en `dev`, JSON structuré (`logstash`) en `prod`.
 
 ## Variables d'environnement
 
@@ -23,7 +23,7 @@ Copier `.env.example` vers `.env` :
 
 - `DB_URL` : URL JDBC PostgreSQL (ex. `jdbc:postgresql://localhost:5432/orderly`)
 - `DB_USERNAME` / `DB_PASSWORD` : identifiants PostgreSQL
-- `JWT_SECRET` : secret HMAC ≥ 32 caractères (256 bits)
+- `JWT_SECRET` : secret HMAC ≥ 32 caractères (256 bits) — générable aléatoirement via `.\scripts\generate-jwt-secret.ps1` (ne pas le générer en mémoire au démarrage afin de ne pas invalider les sessions à chaque redémarrage)
 - `JWT_EXPIRATION_MINUTES` : durée de validité du jeton (défaut `120`)
 - `APP_CORS_ALLOWED_ORIGINS` : origines autorisées (ex. `http://localhost:3000`)
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : compte administrateur créé automatiquement au démarrage s'il n'existe pas

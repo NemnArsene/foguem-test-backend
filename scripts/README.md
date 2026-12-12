@@ -40,9 +40,19 @@ Insère de manière idempotente des données de test réalistes :
 .\scripts\seed-mock-data.ps1
 ```
 
+## 4. Insérer / mettre à jour un compte administrateur (`seed-admin`)
+
+Crée un compte `ADMIN` ou met à jour son mot de passe (hashé BCrypt). Sans argument, utilise `ADMIN_EMAIL` et `ADMIN_PASSWORD` définis dans `.env`.
+
+```powershell
+.\scripts\seed-admin.ps1
+# ou avec des identifiants explicites :
+.\scripts\seed-admin.ps1 -Email "admin@orderly.local" -Password "AdminPass123!"
+```
+
 *(Sous Linux/macOS, utiliser les équivalents `.sh`.)*
 
-## 4. Démarrer avec garde-fou (`start`)
+## 5. Démarrer avec garde-fou (`start`)
 
 Exécute d'abord `check-authorizations`, bloque le démarrage en cas de dérive, puis démarre l'API Spring Boot :
 

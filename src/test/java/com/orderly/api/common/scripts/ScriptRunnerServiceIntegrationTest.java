@@ -2,6 +2,7 @@ package com.orderly.api.common.scripts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.orderly.api.common.config.AppProperties;
 import com.orderly.api.common.security.RolePermissions;
 import com.orderly.api.order.repository.OrderRepository;
 import com.orderly.api.product.repository.ProductRepository;
@@ -42,6 +43,9 @@ class ScriptRunnerServiceIntegrationTest {
     private ApplicationContext applicationContext;
 
     @Autowired
+    private AppProperties appProperties;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -60,6 +64,7 @@ class ScriptRunnerServiceIntegrationTest {
     void checkAuthorizationsDetectsMissingRowsRespectsPromptAndPassesAfterSeed() throws IOException {
         ScriptRunnerService runner = new ScriptRunnerService(
                 applicationContext,
+                appProperties,
                 jdbcTemplate,
                 userRepository,
                 productRepository,
@@ -86,6 +91,7 @@ class ScriptRunnerServiceIntegrationTest {
     void seedMockDataIsIdempotent() {
         ScriptRunnerService runner = new ScriptRunnerService(
                 applicationContext,
+                appProperties,
                 jdbcTemplate,
                 userRepository,
                 productRepository,
@@ -105,5 +111,30 @@ class ScriptRunnerServiceIntegrationTest {
         assertThat(orderRepository.count()).isEqualTo(3);
         assertThat(orderRepository.count()).isEqualTo(orderCountAfterFirst);
         assertThat(userRepository.count()).isEqualTo(userCountAfterFirst);
+    }
+
+    @Test
+    void seedAdminCreatesAndUpdatesAdminPassword() {
+        ScriptRunnerService runner = new ScriptRunnerService(
+                applicationContext,
+                appProperties,
+                jdbcTemplate,
+                userRepository,
+                productRepository,
+                orderRepository,
+                passwordEncoder
+        );
+
+        int createdExit = runner.seedAdmin("lead-admin@orderly.local", "StrongPass123!", "Lead", "Admin");
+        assertThat(createdExit).isEqualTo(0);
+
+        var created = userRepository.findByEmailIgnoreCase("lead-admin@orderly.local").orElseThrow();
+        assertThat(passwordEncoder.matches("StrongPass123!", created.getPasswordHash())).isTrue();
+
+        int updatedExit = runner.seedAdmin("lead-admin@orderly.local", "UpdatedPass456!", "Lead", "Admin");
+        assertThat(updatedExit).isEqualTo(0);
+
+        var updated = userRepository.findByEmailIgnoreCase("lead-admin@orderly.local").orElseThrow();
+        assertThat(passwordEncoder.matches("UpdatedPass456!", updated.getPasswordHash())).isTrue();
     }
 }

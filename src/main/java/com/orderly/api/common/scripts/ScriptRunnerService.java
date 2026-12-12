@@ -1,5 +1,6 @@
 package com.orderly.api.common.scripts;
 
+import com.orderly.api.common.config.AppProperties;
 import com.orderly.api.common.security.Action;
 import com.orderly.api.common.security.Resource;
 import com.orderly.api.common.security.RolePermissions;
@@ -10,6 +11,7 @@ import com.orderly.api.order.entity.OrderStatus;
 import com.orderly.api.order.repository.OrderRepository;
 import com.orderly.api.product.entity.Product;
 import com.orderly.api.product.repository.ProductRepository;
+import com.orderly.api.user.entity.Admin;
 import com.orderly.api.user.entity.Client;
 import com.orderly.api.user.entity.Region;
 import com.orderly.api.user.entity.User;
@@ -72,6 +74,7 @@ public class ScriptRunnerService implements ApplicationRunner {
     );
 
     private final ApplicationContext applicationContext;
+    private final AppProperties appProperties;
     private final JdbcTemplate jdbcTemplate;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
@@ -84,6 +87,18 @@ public class ScriptRunnerService implements ApplicationRunner {
     @Value("${app.script-auto-approve:false}")
     private boolean autoApprove;
 
+    @Value("${app.script-admin-email:}")
+    private String scriptAdminEmail;
+
+    @Value("${app.script-admin-password:}")
+    private String scriptAdminPassword;
+
+    @Value("${app.script-admin-first-name:System}")
+    private String scriptAdminFirstName;
+
+    @Value("${app.script-admin-last-name:Administrator}")
+    private String scriptAdminLastName;
+
     @Override
     public void run(ApplicationArguments args) {
         int exitCode = 0;
@@ -91,9 +106,15 @@ public class ScriptRunnerService implements ApplicationRunner {
             switch (scriptName.trim().toLowerCase(Locale.ROOT)) {
                 case "check-authorizations" -> exitCode = checkAuthorizations();
                 case "seed-authorizations" -> exitCode = seedAuthorizations(autoApprove, System.in);
+                case "seed-admin" -> exitCode = seedAdmin(
+                        scriptAdminEmail,
+                        scriptAdminPassword,
+                        scriptAdminFirstName,
+                        scriptAdminLastName
+                );
                 case "seed-mock-data" -> seedMockData();
                 default -> {
-                    log.error("Unknown script '{}'. Expected: check-authorizations, seed-authorizations, seed-mock-data",
+                    log.error("Unknown script '{}'. Expected: check-authorizations, seed-authorizations, seed-admin, seed-mock-data",
                             scriptName);
                     exitCode = 1;
                 }
@@ -282,6 +303,54 @@ public class ScriptRunnerService implements ApplicationRunner {
         }
 
         log.info("SUCCESS: Synced {} authorizations and {} role mappings into database.", upserted, roleLinks);
+        return 0;
+    }
+
+    @Transactional
+    int seedAdmin(String emailOverride, String passwordOverride, String firstName, String lastName) {
+        String rawEmail = (emailOverride != null && !emailOverride.isBlank())
+                ? emailOverride
+                : appProperties.admin().email();
+        String rawPassword = (passwordOverride != null && !passwordOverride.isBlank())
+                ? passwordOverride
+                : appProperties.admin().password();
+
+        if (rawEmail == null || rawEmail.isBlank() || !rawEmail.contains("@")) {
+            log.error("A valid admin email is required.");
+            return 1;
+        }
+        if (rawPassword == null || rawPassword.length() < 8) {
+            log.error("Admin password must be at least 8 characters.");
+            return 1;
+        }
+
+        String normalizedEmail = rawEmail.trim().toLowerCase(Locale.ROOT);
+        String resolvedFirst = (firstName != null && !firstName.isBlank()) ? firstName.trim() : "System";
+        String resolvedLast = (lastName != null && !lastName.isBlank()) ? lastName.trim() : "Administrator";
+
+        User existing = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null);
+        if (existing != null) {
+            if (!(existing instanceof Admin admin)) {
+                log.error("Account {} already exists as a CLIENT and cannot be converted to ADMIN.", normalizedEmail);
+                return 1;
+            }
+            admin.setPasswordHash(passwordEncoder.encode(rawPassword));
+            admin.setFirstName(resolvedFirst);
+            admin.setLastName(resolvedLast);
+            admin.setEnabled(true);
+            userRepository.save(admin);
+            log.info("SUCCESS: Updated existing ADMIN account email={}", normalizedEmail);
+            return 0;
+        }
+
+        Admin admin = new Admin();
+        admin.setEmail(normalizedEmail);
+        admin.setPasswordHash(passwordEncoder.encode(rawPassword));
+        admin.setFirstName(resolvedFirst);
+        admin.setLastName(resolvedLast);
+        admin.setEnabled(true);
+        userRepository.save(admin);
+        log.info("SUCCESS: Created new ADMIN account email={}", normalizedEmail);
         return 0;
     }
 

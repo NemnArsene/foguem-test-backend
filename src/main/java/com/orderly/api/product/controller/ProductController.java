@@ -1,8 +1,10 @@
 package com.orderly.api.product.controller;
 
 import com.orderly.api.common.persistence.PageResponse;
+import com.orderly.api.product.dto.ProductImageUploadResponse;
 import com.orderly.api.product.dto.ProductRequest;
 import com.orderly.api.product.dto.ProductResponse;
+import com.orderly.api.product.service.CloudinaryService;
 import com.orderly.api.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -23,7 +26,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @Validated
 @RestController
@@ -33,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProductController {
 
     private final ProductService productService;
+    private final CloudinaryService cloudinaryService;
 
     @GetMapping
     @Operation(summary = "List products with pagination, name search and price filters")
@@ -40,17 +46,25 @@ public class ProductController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minPrice,
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxPrice,
+            @RequestParam(required = false) Boolean inStock,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort
     ) {
-        return ResponseEntity.ok(productService.listProducts(search, minPrice, maxPrice, page, size, sort));
+        return ResponseEntity.ok(productService.listProducts(search, minPrice, maxPrice, inStock, page, size, sort));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get product details by ID")
     public ResponseEntity<ProductResponse> getProduct(@PathVariable UUID id) {
         return ResponseEntity.ok(productService.getProduct(id));
+    }
+
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('PRODUCT:CREATE') or hasAuthority('PRODUCT:UPDATE')")
+    @Operation(summary = "Upload a product image to Cloudinary (ADMIN)")
+    public ResponseEntity<ProductImageUploadResponse> uploadImage(@RequestPart("file") MultipartFile file) {
+        return ResponseEntity.ok(cloudinaryService.uploadProductImage(file));
     }
 
     @PostMapping

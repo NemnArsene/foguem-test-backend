@@ -20,6 +20,10 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -35,6 +39,12 @@ app:
     password: ${ADMIN_PASSWORD}
   export:
     max-rows: ${EXPORT_MAX_ROWS:5000}
+  cloudinary:
+    url: ${CLOUDINARY_URL:}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:orderly/products}
 
 springdoc:
   api-docs:

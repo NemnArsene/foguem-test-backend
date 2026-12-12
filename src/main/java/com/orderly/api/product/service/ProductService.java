@@ -10,6 +10,7 @@ import com.orderly.api.product.repository.ProductRepository;
 import com.orderly.api.product.repository.ProductSpecifications;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,19 +32,21 @@ public class ProductService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final ProductRepository productRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> listProducts(
             String search,
             BigDecimal minPrice,
             BigDecimal maxPrice,
+            Boolean inStock,
             int page,
             int size,
             String sort
     ) {
         validatePriceRange(minPrice, maxPrice);
         Pageable pageable = buildPageable(page, size, sort);
-        Specification<Product> spec = ProductSpecifications.withFilters(search, minPrice, maxPrice);
+        Specification<Product> spec = ProductSpecifications.withFilters(search, minPrice, maxPrice, inStock);
         Page<ProductResponse> result = productRepository.findAll(spec, pageable).map(ProductResponse::from);
         return PageResponse.from(result);
     }
@@ -51,7 +54,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<Product> findAllForExport(String search, BigDecimal minPrice, BigDecimal maxPrice, String sort, int maxRows) {
         validatePriceRange(minPrice, maxPrice);
-        Specification<Product> spec = ProductSpecifications.withFilters(search, minPrice, maxPrice);
+        Specification<Product> spec = ProductSpecifications.withFilters(search, minPrice, maxPrice, null);
         Sort resolvedSort = parseSort(sort);
         Page<Product> page = productRepository.findAll(spec, PageRequest.of(0, maxRows + 1, resolvedSort));
         if (page.getNumberOfElements() > maxRows) {
@@ -97,8 +100,16 @@ public class ProductService {
             );
         }
 
+        String previousPublicId = product.getImagePublicId();
+        String nextPublicId = normalizeOptional(request.imagePublicId());
+
         applyFields(product, normalizedName, request);
         Product saved = productRepository.save(product);
+
+        if (previousPublicId != null && !Objects.equals(previousPublicId, nextPublicId)) {
+            cloudinaryService.deleteImageQuietly(previousPublicId);
+        }
+
         log.info("Product updated productId={} name={}", saved.getId(), saved.getName());
         return ProductResponse.from(saved);
     }
@@ -117,16 +128,18 @@ public class ProductService {
 
     private void applyFields(Product product, String normalizedName, ProductRequest request) {
         product.setName(normalizedName);
-        product.setDescription(normalizeDescription(request.description()));
+        product.setDescription(normalizeOptional(request.description()));
         product.setPrice(request.price());
         product.setStock(request.stock());
+        product.setImageUrl(normalizeOptional(request.imageUrl()));
+        product.setImagePublicId(normalizeOptional(request.imagePublicId()));
     }
 
-    private String normalizeDescription(String description) {
-        if (description == null) {
+    private String normalizeOptional(String value) {
+        if (value == null) {
             return null;
         }
-        String trimmed = description.trim();
+        String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
 

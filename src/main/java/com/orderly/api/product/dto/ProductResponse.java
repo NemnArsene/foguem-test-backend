@@ -11,6 +11,8 @@ public record ProductResponse(
         String description,
         BigDecimal price,
         Integer stock,
+        String imageUrl,
+        String imagePublicId,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -21,6 +23,8 @@ public record ProductResponse(
                 product.getDescription(),
                 product.getPrice(),
                 product.getStock(),
+                product.getImageUrl(),
+                product.getImagePublicId(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );

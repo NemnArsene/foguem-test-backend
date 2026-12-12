@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -23,6 +24,13 @@ public record ProductRequest(
 
         @NotNull(message = "Stock is required")
         @PositiveOrZero(message = "Stock cannot be negative")
-        Integer stock
+        Integer stock,
+
+        @Size(max = 500, message = "Image URL must not exceed 500 characters")
+        @Pattern(regexp = "^$|https?://.+", message = "Image URL must start with http:// or https://")
+        String imageUrl,
+
+        @Size(max = 255, message = "Image public ID must not exceed 255 characters")
+        String imagePublicId
 ) {
 }

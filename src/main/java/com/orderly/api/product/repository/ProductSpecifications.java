@@ -14,6 +14,15 @@ public final class ProductSpecifications {
     }
 
     public static Specification<Product> withFilters(String search, BigDecimal minPrice, BigDecimal maxPrice) {
+        return withFilters(search, minPrice, maxPrice, null);
+    }
+
+    public static Specification<Product> withFilters(
+            String search,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Boolean inStock
+    ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -26,6 +35,9 @@ public final class ProductSpecifications {
             }
             if (maxPrice != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("price"), maxPrice));
+            }
+            if (Boolean.TRUE.equals(inStock)) {
+                predicates.add(cb.greaterThan(root.get("stock"), 0));
             }
 
             return cb.and(predicates.toArray(Predicate[]::new));

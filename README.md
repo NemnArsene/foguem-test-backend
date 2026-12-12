@@ -27,6 +27,8 @@ Copier `.env.example` vers `.env` :
 - `JWT_EXPIRATION_MINUTES` : durée de validité du jeton (défaut `120`)
 - `APP_CORS_ALLOWED_ORIGINS` : origines autorisées (ex. `http://localhost:3000`)
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : compte administrateur créé automatiquement au démarrage s'il n'existe pas
+- `CLOUDINARY_URL` : URL Cloudinary au format `cloudinary://<api_key>:<api_secret>@<cloud_name>` pour l'upload des images produits (ou `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`)
+- `CLOUDINARY_FOLDER` : dossier cible sur Cloudinary (défaut `orderly/products`)
 
 ## Lancement
 

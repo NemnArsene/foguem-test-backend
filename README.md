@@ -64,24 +64,34 @@ CREATE DATABASE orderly OWNER orderly_app;
 ./mvnw spring-boot:run
 ```
 
-## Scripts (autorisations & mocks)
+## Scripts (autorisations, admin & mocks)
 
 Voir [`scripts/README.md`](scripts/README.md) :
 - `.\scripts\check-authorizations.ps1` : vérifie la cohérence entre contrôleurs, `RolePermissions` et tables `authorizations` / `role_authorizations`.
-- `.\scripts\seed-authorizations.ps1` : insère/synchronise les autorisations et associations de rôles en base.
+- `.\scripts\seed-authorizations.ps1` : insère/synchronise les autorisations et associations de rôles en base (avec confirmation `[y/n]`).
+- `.\scripts\seed-admin.ps1` : crée ou met à jour un compte `ADMIN` avec mot de passe BCrypt (`-Email`, `-Password`, ou via `.env`).
 - `.\scripts\seed-mock-data.ps1` : insère des clients, produits et commandes de démonstration.
+- `.\scripts\start.ps1` : exécute `check-authorizations` avant de démarrer l'API.
 
-## Tests
+## Comptes de démonstration
+
+| Rôle | Email | Mot de passe | Origine |
+|---|---|---|---|
+| `ADMIN` | `admin@orderly.local` | Valeur de `ADMIN_PASSWORD` dans `.env` (défaut `.env.example` : `change-me`, modifiable via `seed-admin`) | `AdminSeeder` / `scripts/seed-admin.ps1` |
+| `CLIENT` | `alice@orderly.local` | `Client123!` | `scripts/seed-mock-data.ps1` |
+| `CLIENT` | `bob@orderly.local` | `Client123!` | `scripts/seed-mock-data.ps1` |
+
+## Tests & CI
 
 ```bash
 ./mvnw test
 ```
 
-- Tests unitaires (`OrderServiceTest`, `OrderStatusTest`) : création de commande, stock insuffisant, annulation/restitution, transitions de statut, contrôle d'accès propriétaire.
-- Tests d'intégration (`OrderFlowIntegrationTest`, `SecurityEndpointsTest` via Testcontainers PostgreSQL + MockMvc) : cycle complet inscription → commande → annulation, commandes concurrentes, vérification deny-by-default.
+- Tests unitaires (`OrderServiceTest`, `OrderStatusTest`, `CloudinaryServiceTest`) : logique commande, stock insuffisant, annulation/restitution, transitions de statut, contrôle d'accès, signature/validation Cloudinary.
+- Tests d'intégration (`OrderFlowIntegrationTest`, `SecurityEndpointsTest`, `ScriptRunnerServiceIntegrationTest` via Testcontainers PostgreSQL + MockMvc) : cycle complet inscription → commande → annulation, commandes concurrentes, vérification deny-by-default et scripts d'autorisations/mocks/admin.
+- **GitHub Actions CI** : [`.github/workflows/ci.yml`](.github/workflows/ci.yml) exécute `./mvnw -B test` à chaque `push` / `pull_request` sur `main`.
 
 ## Périmètre non implémenté (volontaire)
 
 - Pas de refresh token (le jeton expire après 2 h conformément à la demande de redirection vers la connexion).
 - Pas de rate limiting sur `/auth/login` et `/auth/register`.
-- Pas de workflow GitHub Actions CI.

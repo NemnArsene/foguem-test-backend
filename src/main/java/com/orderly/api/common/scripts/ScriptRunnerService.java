@@ -502,6 +502,7 @@ public class ScriptRunnerService implements ApplicationRunner {
             OrderItem item = new OrderItem();
             item.setProduct(product);
             item.setProductName(product.getName());
+            item.setProductImageUrl(product.getImageUrl());
             item.setUnitPrice(product.getPrice());
             item.setQuantity(qty);
             item.setLineTotal(lineTotal);

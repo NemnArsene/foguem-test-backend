@@ -42,6 +42,9 @@ public class OrderItem extends BaseEntity {
     @Column(name = "product_name", nullable = false, length = 150)
     private String productName;
 
+    @Column(name = "product_image_url", length = 500)
+    private String productImageUrl;
+
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
 

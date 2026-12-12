@@ -112,6 +112,7 @@ public class OrderService {
             OrderItem orderItem = new OrderItem();
             orderItem.setProduct(product);
             orderItem.setProductName(product.getName());
+            orderItem.setProductImageUrl(product.getImageUrl());
             orderItem.setUnitPrice(product.getPrice());
             orderItem.setQuantity(itemReq.quantity());
             orderItem.setLineTotal(lineTotal);

@@ -64,7 +64,8 @@ class OrderFlowIntegrationTest {
                   "name": "Monitor 27 UHD",
                   "description": "4K IPS monitor",
                   "price": 250000.00,
-                  "stock": 5
+                  "stock": 5,
+                  "imageUrl": "https://res.cloudinary.com/demo/image/upload/monitor.jpg"
                 }
                 """;
 
@@ -92,6 +93,7 @@ class OrderFlowIntegrationTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.statusLabel").value("PENDING"))
                 .andExpect(jsonPath("$.totalAmount").value(750000.00))
+                .andExpect(jsonPath("$.items[0].productImageUrl").value("https://res.cloudinary.com/demo/image/upload/monitor.jpg"))
                 .andReturn();
         String orderId = objectMapper.readTree(orderResult.getResponse().getContentAsString()).get("id").asText();
 

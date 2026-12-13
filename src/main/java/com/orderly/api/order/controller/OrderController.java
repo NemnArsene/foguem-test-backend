@@ -14,6 +14,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -63,8 +65,8 @@ public class OrderController {
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minAmount,
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxAmount,
             @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort
     ) {
         OrderStatus parsedStatus = status != null ? OrderStatus.fromCode(status) : null;

@@ -65,6 +65,7 @@ class OrderFlowIntegrationTest {
                   "description": "4K IPS monitor",
                   "price": 250000.00,
                   "stock": 5,
+                  "category": "ELECTRONICS",
                   "imageUrl": "https://res.cloudinary.com/demo/image/upload/monitor.jpg"
                 }
                 """;
@@ -93,6 +94,7 @@ class OrderFlowIntegrationTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.statusLabel").value("PENDING"))
                 .andExpect(jsonPath("$.totalAmount").value(750000.00))
+                .andExpect(jsonPath("$.items[0].productCategory").value("ELECTRONICS"))
                 .andExpect(jsonPath("$.items[0].productImageUrl").value("https://res.cloudinary.com/demo/image/upload/monitor.jpg"))
                 .andReturn();
         String orderId = objectMapper.readTree(orderResult.getResponse().getContentAsString()).get("id").asText();
@@ -185,6 +187,30 @@ class OrderFlowIntegrationTest {
                 .andReturn();
         int remainingStock = objectMapper.readTree(updatedProduct.getResponse().getContentAsString()).get("stock").asInt();
         assertThat(remainingStock).isEqualTo(1);
+    }
+
+    @Test
+    void negativeValuesAreRejectedByValidators() throws Exception {
+        String adminToken = login("admin@orderly.local", "AdminPass123!");
+        String clientToken = registerClient("validator@orderly.local", "BuyerPass123!", "LITTORAL");
+
+        mockMvc.perform(post("/api/v1/products")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bad Product\",\"price\":-1,\"stock\":-1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/products?minPrice=-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productId\":\"00000000-0000-0000-0000-000000000001\",\"quantity\":-1}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     private String login(String email, String password) throws Exception {

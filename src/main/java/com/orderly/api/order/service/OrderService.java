@@ -17,6 +17,7 @@ import com.orderly.api.order.entity.OrderStatus;
 import com.orderly.api.order.repository.OrderRepository;
 import com.orderly.api.order.repository.OrderSpecifications;
 import com.orderly.api.product.entity.Product;
+import com.orderly.api.product.entity.ProductCategory;
 import com.orderly.api.product.repository.ProductRepository;
 import com.orderly.api.user.entity.Client;
 import com.orderly.api.user.entity.User;
@@ -112,6 +113,8 @@ public class OrderService {
             orderItem.setProduct(product);
             orderItem.setProductName(product.getName());
             orderItem.setProductImageUrl(product.getImageUrl());
+            orderItem.setProductCategory(
+                    product.getCategory() != null ? product.getCategory() : ProductCategory.OTHER);
             orderItem.setUnitPrice(product.getPrice());
             orderItem.setQuantity(itemReq.quantity());
             orderItem.setLineTotal(lineTotal);

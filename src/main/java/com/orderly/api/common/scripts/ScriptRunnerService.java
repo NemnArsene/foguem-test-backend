@@ -10,6 +10,7 @@ import com.orderly.api.order.entity.OrderItem;
 import com.orderly.api.order.entity.OrderStatus;
 import com.orderly.api.order.repository.OrderRepository;
 import com.orderly.api.product.entity.Product;
+import com.orderly.api.product.entity.ProductCategory;
 import com.orderly.api.product.repository.ProductRepository;
 import com.orderly.api.user.entity.Admin;
 import com.orderly.api.user.entity.Client;
@@ -69,6 +70,7 @@ public class ScriptRunnerService implements ApplicationRunner {
     private static final Set<String> PUBLIC_ENDPOINTS = Set.of(
             "POST /api/v1/auth/register",
             "POST /api/v1/auth/login",
+            "GET /api/v1/health",
             "GET /api/v1/products",
             "GET /api/v1/products/{id}"
     );
@@ -360,16 +362,16 @@ public class ScriptRunnerService implements ApplicationRunner {
         Client bob = ensureClient("bob@orderly.local", "Client123!", "Bob", "Kamga", "+237677445566", Region.CENTRE);
 
         List<ProductSeed> catalog = List.of(
-                new ProductSeed("Dell Latitude 5540", "15.6\" FHD laptop, Intel Core i7, 16GB RAM, 512GB SSD", "620000.00", 12),
-                new ProductSeed("HP ProBook 450 G10", "Business notebook 15.6\", 16GB RAM, 512GB NVMe", "540000.00", 8),
-                new ProductSeed("LG UltraFine 27 4K", "27-inch IPS UHD monitor with USB-C 90W", "245000.00", 15),
-                new ProductSeed("Logitech MX Master 3S", "Wireless ergonomic performance mouse", "68000.00", 25),
-                new ProductSeed("Keychron K2 Mechanical", "Compact 75% wireless mechanical keyboard", "75000.00", 18),
-                new ProductSeed("Samsung T7 Shield 1TB", "Rugged portable SSD USB 3.2 Gen 2", "85000.00", 20),
-                new ProductSeed("Sony WH-1000XM5", "Wireless noise-cancelling headphones", "210000.00", 4),
-                new ProductSeed("APC Back-UPS 1200VA", "Line-interactive UPS battery backup", "115000.00", 9),
-                new ProductSeed("TP-Link Archer AX55", "Wi-Fi 6 Dual-Band Gigabit Router", "58000.00", 14),
-                new ProductSeed("Anker USB-C Hub 8-in-1", "HDMI 4K, Ethernet, SD reader and 100W PD (sold out demo)", "32000.00", 0)
+                new ProductSeed("Dell Latitude 5540", "15.6\" FHD laptop, Intel Core i7, 16GB RAM, 512GB SSD", "620000.00", 12, "ELECTRONICS"),
+                new ProductSeed("HP ProBook 450 G10", "Business notebook 15.6\", 16GB RAM, 512GB NVMe", "540000.00", 8, "ELECTRONICS"),
+                new ProductSeed("LG UltraFine 27 4K", "27-inch IPS UHD monitor with USB-C 90W", "245000.00", 15, "ELECTRONICS"),
+                new ProductSeed("Logitech MX Master 3S", "Wireless ergonomic performance mouse", "68000.00", 25, "ELECTRONICS"),
+                new ProductSeed("Keychron K2 Mechanical", "Compact 75% wireless mechanical keyboard", "75000.00", 18, "ELECTRONICS"),
+                new ProductSeed("Samsung T7 Shield 1TB", "Rugged portable SSD USB 3.2 Gen 2", "85000.00", 20, "ELECTRONICS"),
+                new ProductSeed("Sony WH-1000XM5", "Wireless noise-cancelling headphones", "210000.00", 4, "ELECTRONICS"),
+                new ProductSeed("APC Back-UPS 1200VA", "Line-interactive UPS battery backup", "115000.00", 9, "ELECTRONICS"),
+                new ProductSeed("TP-Link Archer AX55", "Wi-Fi 6 Dual-Band Gigabit Router", "58000.00", 14, "ELECTRONICS"),
+                new ProductSeed("Anker USB-C Hub 8-in-1", "HDMI 4K, Ethernet, SD reader and 100W PD (sold out demo)", "32000.00", 0, "ELECTRONICS")
         );
 
         Map<String, Product> savedProducts = new HashMap<>();
@@ -385,8 +387,14 @@ public class ScriptRunnerService implements ApplicationRunner {
                 product.setDescription(seed.description());
                 product.setPrice(new BigDecimal(seed.price()));
                 product.setStock(seed.stock());
+                product.setCategory(ProductCategory.from(seed.category()));
                 product = productRepository.save(product);
                 createdProducts++;
+            } else if (product.getCategory() == null || product.getCategory() == ProductCategory.OTHER) {
+                // Catalog seeded before the category column existed: backfill it so
+                // the "Sales by Category" donut is not a single "Others" slice.
+                product.setCategory(ProductCategory.from(seed.category()));
+                product = productRepository.save(product);
             }
             savedProducts.put(seed.name(), product);
         }
@@ -503,6 +511,7 @@ public class ScriptRunnerService implements ApplicationRunner {
             item.setProduct(product);
             item.setProductName(product.getName());
             item.setProductImageUrl(product.getImageUrl());
+            item.setProductCategory(product.getCategory() != null ? product.getCategory() : ProductCategory.OTHER);
             item.setUnitPrice(product.getPrice());
             item.setQuantity(qty);
             item.setLineTotal(lineTotal);
@@ -596,6 +605,6 @@ public class ScriptRunnerService implements ApplicationRunner {
     private record EndpointInfo(String method, String path, String preAuthorize) {
     }
 
-    private record ProductSeed(String name, String description, String price, int stock) {
+    private record ProductSeed(String name, String description, String price, int stock, String category) {
     }
 }

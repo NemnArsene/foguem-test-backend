@@ -2,8 +2,11 @@ package com.orderly.api.order.entity;
 
 import com.orderly.api.common.persistence.BaseEntity;
 import com.orderly.api.product.entity.Product;
+import com.orderly.api.product.entity.ProductCategory;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -44,6 +47,10 @@ public class OrderItem extends BaseEntity {
 
     @Column(name = "product_image_url", length = 500)
     private String productImageUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product_category", length = 30)
+    private ProductCategory productCategory;
 
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;

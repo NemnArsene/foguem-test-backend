@@ -39,6 +39,10 @@ app:
     password: ${ADMIN_PASSWORD}
   export:
     max-rows: ${EXPORT_MAX_ROWS:5000}
+  keep-alive:
+    enabled: ${APP_KEEP_ALIVE_ENABLED:true}
+    url: ${APP_KEEP_ALIVE_URL:${RENDER_EXTERNAL_URL:}}
+    interval-ms: ${APP_KEEP_ALIVE_INTERVAL_MS:600000}
   cloudinary:
     url: ${CLOUDINARY_URL:}
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}

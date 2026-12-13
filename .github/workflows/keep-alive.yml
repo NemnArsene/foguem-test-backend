@@ -1,0 +1,19 @@
+name: Keep API Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes to prevent Render free-tier instances from sleeping after 15m of inactivity.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.RENDER_HEALTH_URL != '' }}
+    steps:
+      - name: Ping Orderly API health endpoint
+        run: |
+          echo "Pinging ${RENDER_HEALTH_URL}"
+          curl -fsS --retry 2 --max-time 60 "${RENDER_HEALTH_URL}"
+        env:
+          RENDER_HEALTH_URL: ${{ vars.RENDER_HEALTH_URL }}

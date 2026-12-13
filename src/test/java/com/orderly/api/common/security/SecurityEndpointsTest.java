@@ -55,6 +55,7 @@ class SecurityEndpointsTest {
     private static final Set<String> PUBLIC_ENDPOINTS = Set.of(
             "POST /api/v1/auth/register",
             "POST /api/v1/auth/login",
+            "GET /api/v1/health",
             "GET /api/v1/products",
             "GET /api/v1/products/{id}");
 

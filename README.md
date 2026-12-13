@@ -90,6 +90,9 @@ Voir [`scripts/README.md`](scripts/README.md) :
 - Tests unitaires (`OrderServiceTest`, `OrderStatusTest`, `CloudinaryServiceTest`) : logique commande, stock insuffisant, annulation/restitution, transitions de statut, contrôle d'accès, signature/validation Cloudinary.
 - Tests d'intégration (`OrderFlowIntegrationTest`, `SecurityEndpointsTest`, `ScriptRunnerServiceIntegrationTest` via Testcontainers PostgreSQL + MockMvc) : cycle complet inscription → commande → annulation, commandes concurrentes, vérification deny-by-default et scripts d'autorisations/mocks/admin.
 - **GitHub Actions CI** : [`.github/workflows/ci.yml`](.github/workflows/ci.yml) exécute `./mvnw -B test` à chaque `push` / `pull_request` sur `main`.
+- **Keep-alive Render (anti-mise en veille)** :
+  - L'API expose `GET /api/v1/health` (public) et embarque `KeepAliveScheduler` (actif dès que `RENDER_EXTERNAL_URL` ou `APP_KEEP_ALIVE_URL` est défini) qui envoie un ping toutes les 10 minutes.
+  - [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) exécute un ping externe toutes les 10 minutes dès que la variable GitHub Actions `RENDER_HEALTH_URL` (ex. `https://<service>.onrender.com/api/v1/health`) est renseignée dans *Settings → Secrets and variables → Actions → Variables*.
 
 ## Périmètre non implémenté (volontaire)
 

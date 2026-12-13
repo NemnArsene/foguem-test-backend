@@ -98,3 +98,57 @@ Voir [`scripts/README.md`](scripts/README.md) :
 
 - Pas de refresh token (le jeton expire après 2 h conformément à la demande de redirection vers la connexion).
 - Pas de rate limiting sur `/auth/login` et `/auth/register`.
+- Pas d'envoi d'e-mail (confirmation de commande, réinitialisation de mot de passe).
+- Pas de notifications persistantes (table `notifications` + endpoint dédié).
+- Pas de pagination côté export : plafonné à `EXPORT_MAX_ROWS` (5000) lignes.
+
+## Documentation associée
+
+Documentation **projet** (à la racine du dossier parent, non versionnée en git) :
+
+- `../docs/architecture.md` — vue d'ensemble + schémas Mermaid des deux dépôts
+- `../docs/dashboard.md` — KPI et requêtes d'agrégation du dashboard
+- `../docs/notifications.md` — toasts, bannières, alertes
+- `../docs/pitch-15min.md` — script de présentation
+
+---
+
+## Analyse du projet — ce qui manque
+
+> Bilan honnête, classé par axe. Chaque ligne est vérifiable dans le code.
+
+### 🟢 Ce qui est déjà solide
+
+- **Robustesse** : *deny-by-default* + `@PreAuthorize` par permission, verrou
+  pessimiste `PESSIMISTIC_WRITE` trié par `id` (anti-deadlock), stock vérifié
+  **avant** toute écriture dans une seule transaction, soft-delete avec
+  `@SQLRestriction`, erreurs normalisées `ApiError`, healthcheck, keep-alive
+  redondant, logs avec `correlationId`.
+- **Maintenance** : migrations Flyway versionnées (jamais de `ddl-auto: update`),
+  ADR dans `../docs/decisions/`, scripts d'autorisations synchronisés,
+  tests unitaires **et** d'intégration (Testcontainers PostgreSQL), CI sur `main`.
+- **Clarté** : README complet, DTO en `record` (les entités JPA ne sortent
+  jamais), `BigDecimal` pour les montants.
+
+### 🔴 À corriger en priorité
+
+| # | Problème | Axe | Pourquoi c'est grave | Correction |
+|---|---|---|---|---|
+| 1 | **`check-authorizations` n'est pas exécuté en CI** : il tourne via `start.ps1` en local, mais `.github/workflows/ci.yml` ne lance que `./mvnw -B test` | **Robustesse / Maintenance** | rien n'empêche d'ajouter un `@PreAuthorize` avec une permission inexistante : l'endpoint devient injoignable et personne ne le voit avant la prod | ajouter une étape `./mvnw -B test -Dtest=ScriptRunnerServiceIntegrationTest` ou un profil `app.script=check-authorizations` |
+| 2 | **Racine du projet obsolète** : `README.md`, `docker-compose.yml`, `.env.example` et `.github/workflows/ci.yml` décrivent encore **MongoDB**, `com.aplus.products` et des dossiers `backend/` / `frontend/` inexistants | **Clarté / Maintenance** | doc d'installation fausse + CI racine en échec permanent | supprimer ou réécrire les 4 fichiers racine ; supprimer aussi le dossier `backend/target/` laissé par une ancienne compilation |
+| 3 | **La documentation n'est versionnée nulle part** : la racine n'est **pas** un dépôt git → `docs/` (architecture, dashboard, ADR, notifications) n'est suivi par aucun repository | **Maintenance** | perte possible, aucun historique | versionner `docs/` |
+| 4 | **Index manquant sur `order_items.product_id`** : PostgreSQL n'indexe **pas** les clés étrangères, et `V1__init.sql` n'en crée que sur `order_id` | **Performance** | toute jointure `order_items → products` (dont `findRevenueByCategory`) et toute suppression de produit font un **seq scan** sur `order_items` | `CREATE INDEX idx_order_items_product_id ON order_items (product_id);` |
+| 5 | **`findTopSellingProducts` limite en Java** : la requête renvoie *tous* les groupes de la fenêtre, `.limit(5)` s'applique ensuite — et le dashboard l'exécute **deux fois** (période courante + précédente) | **Performance** | sur une fenêtre de 90 jours avec beaucoup de références, on transfère des centaines de lignes pour n'en garder 5 | `LIMIT` côté SQL, ou agrégat + sous-requête |
+
+### 🟡 Dette à planifier
+
+| # | Problème | Axe | Correction |
+|---|---|---|---|
+| 6 | **Pas de rate limiting** sur `/auth/login` et `/auth/register` | **Robustesse** | filtre Spring (Bucket4j) ou protection au niveau du proxy |
+| 7 | **Pas de refresh token** : expiration à 2 h = reconnexion forcée | **Robustesse** | table de refresh tokens révocables |
+| 8 | **Aucun cache sur le dashboard** : ~10 agrégations SQL à chaque appel, sans cache ni parallélisation | **Performance** | `@Cacheable` (Caffeine) sur les KPI, ou exécution parallèle |
+| 9 | **Pas d'analyse statique ni de couverture en CI** : `mvnw test` seul — pas de JaCoCo, SpotBugs, Checkstyle | **Maintenance** | `mvn verify` avec JaCoCo + seuil de couverture |
+| 10 | **`change-me` en défaut dans `docker-compose.yml`** pour `POSTGRES_PASSWORD` / `JWT_SECRET` / `ADMIN_PASSWORD` | **Robustesse** | faire échouer le démarrage si la variable n'est pas fournie (pas de valeur par défaut) |
+| 11 | **Pas de stratégie de sauvegarde PostgreSQL** documentée | **Robustesse** | cron `pg_dump` + rotation, ou snapshot managé chez l'hébergeur |
+| 12 | **Pas de `CHANGELOG` ni de tags de version** | **Maintenance** | `git tag` + Keep a Changelog |
+

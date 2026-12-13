@@ -23,10 +23,24 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
     @Query(value = "SELECT nextval('order_number_seq')", nativeQuery = true)
     long nextOrderSequence();
 
+    // items + client + item.product are fetched in ONE query to avoid the
+    // classic N+1 (one SELECT per OrderItem.product when only items are joined).
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.items LEFT JOIN FETCH o.client WHERE o.id = :id")
+    @Query("""
+            SELECT o FROM Order o
+            LEFT JOIN FETCH o.items i
+            LEFT JOIN FETCH i.product
+            LEFT JOIN FETCH o.client
+            WHERE o.id = :id
+            """)
     Optional<Order> findByIdWithItemsForUpdate(@Param("id") UUID id);
 
-    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.items LEFT JOIN FETCH o.client WHERE o.id = :id")
+    @Query("""
+            SELECT o FROM Order o
+            LEFT JOIN FETCH o.items i
+            LEFT JOIN FETCH i.product
+            LEFT JOIN FETCH o.client
+            WHERE o.id = :id
+            """)
     Optional<Order> findByIdWithDetails(@Param("id") UUID id);
 }

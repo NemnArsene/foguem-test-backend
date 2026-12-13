@@ -88,8 +88,7 @@ public class OrderService {
             if (product.getStock() < itemReq.quantity()) {
                 stockErrors.add(
                         "Insufficient stock for \"%s\": requested %d, available %d"
-                                .formatted(product.getName(), itemReq.quantity(), product.getStock())
-                );
+                                .formatted(product.getName(), itemReq.quantity(), product.getStock()));
             }
         }
 
@@ -134,8 +133,7 @@ public class OrderService {
             OrderFilter rawFilter,
             int page,
             int size,
-            String sort
-    ) {
+            String sort) {
         OrderFilter effectiveFilter = enforceOwnership(principal, rawFilter);
         validateFilterRanges(effectiveFilter);
         Pageable pageable = buildPageable(page, size, sort);
@@ -153,8 +151,7 @@ public class OrderService {
         if (page.getNumberOfElements() > maxRows) {
             throw ApiException.badRequest(
                     ErrorCode.EXPORT_LIMIT_EXCEEDED,
-                    "Export exceeds the maximum allowed rows (" + maxRows + "). Please narrow your filters."
-            );
+                    "Export exceeds the maximum allowed rows (" + maxRows + "). Please narrow your filters.");
         }
         return page.getContent();
     }
@@ -175,8 +172,7 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.PENDING) {
             throw ApiException.conflict(
                     ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Only PENDING orders can be validated."
-            );
+                    "Only PENDING orders can be validated.");
         }
 
         order.setStatus(OrderStatus.PAID);
@@ -198,23 +194,20 @@ public class OrderService {
         if (order.getStatus() == OrderStatus.CANCELLED) {
             throw ApiException.conflict(
                     ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Order is already cancelled."
-            );
+                    "Order is already cancelled.");
         }
 
         if (principal.getRole() == UserRole.CLIENT && order.getStatus() != OrderStatus.PENDING) {
             throw ApiException.conflict(
                     ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Clients can only cancel orders that are still PENDING."
-            );
+                    "Clients can only cancel orders that are still PENDING.");
         }
 
         String comment = normalizeOptional(request.comment());
         if (request.reason() == CancellationReason.OTHER && comment == null) {
             throw ApiException.badRequest(
                     ErrorCode.VALIDATION_ERROR,
-                    "A comment is required when cancellation reason is OTHER."
-            );
+                    "A comment is required when cancellation reason is OTHER.");
         }
 
         restoreStock(order);
@@ -276,8 +269,7 @@ public class OrderService {
             if (!seen.add(item.productId())) {
                 throw ApiException.badRequest(
                         ErrorCode.VALIDATION_ERROR,
-                        "Duplicate product in order items. Please combine quantities for product: " + item.productId()
-                );
+                        "Duplicate product in order items. Please combine quantities for product: " + item.productId());
             }
         }
     }
@@ -298,8 +290,7 @@ public class OrderService {
                 filter.dateTo(),
                 filter.minAmount(),
                 filter.maxAmount(),
-                filter.search()
-        );
+                filter.search());
     }
 
     private void validateFilterRanges(OrderFilter filter) {

@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -47,11 +49,13 @@ public class ProductController {
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minPrice,
             @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxPrice,
             @RequestParam(required = false) Boolean inStock,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort
     ) {
-        return ResponseEntity.ok(productService.listProducts(search, minPrice, maxPrice, inStock, page, size, sort));
+        return ResponseEntity.ok(
+                productService.listProducts(search, minPrice, maxPrice, inStock, category, page, size, sort));
     }
 
     @GetMapping("/{id}")

@@ -26,6 +26,9 @@ public record ProductRequest(
         @PositiveOrZero(message = "Stock cannot be negative")
         Integer stock,
 
+        @Size(max = 30, message = "Category must not exceed 30 characters")
+        String category,
+
         @Size(max = 500, message = "Image URL must not exceed 500 characters")
         @Pattern(regexp = "^$|https?://.+", message = "Image URL must start with http:// or https://")
         String imageUrl,

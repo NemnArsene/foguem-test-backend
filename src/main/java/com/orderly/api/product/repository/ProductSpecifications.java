@@ -1,6 +1,7 @@
 package com.orderly.api.product.repository;
 
 import com.orderly.api.product.entity.Product;
+import com.orderly.api.product.entity.ProductCategory;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -14,7 +15,7 @@ public final class ProductSpecifications {
     }
 
     public static Specification<Product> withFilters(String search, BigDecimal minPrice, BigDecimal maxPrice) {
-        return withFilters(search, minPrice, maxPrice, null);
+        return withFilters(search, minPrice, maxPrice, null, null);
     }
 
     public static Specification<Product> withFilters(
@@ -22,6 +23,16 @@ public final class ProductSpecifications {
             BigDecimal minPrice,
             BigDecimal maxPrice,
             Boolean inStock
+    ) {
+        return withFilters(search, minPrice, maxPrice, inStock, null);
+    }
+
+    public static Specification<Product> withFilters(
+            String search,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Boolean inStock,
+            String category
     ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -38,6 +49,13 @@ public final class ProductSpecifications {
             }
             if (Boolean.TRUE.equals(inStock)) {
                 predicates.add(cb.greaterThan(root.get("stock"), 0));
+            }
+            if (category != null && !category.isBlank()) {
+                ProductCategory parsed = ProductCategory.parseOrNull(category);
+                // Unknown value: return nothing instead of silently dropping the filter.
+                predicates.add(parsed != null
+                        ? cb.equal(root.get("category"), parsed)
+                        : cb.disjunction());
             }
 
             return cb.and(predicates.toArray(Predicate[]::new));

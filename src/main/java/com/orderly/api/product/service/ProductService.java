@@ -6,6 +6,7 @@ import com.orderly.api.common.persistence.PageResponse;
 import com.orderly.api.product.dto.ProductRequest;
 import com.orderly.api.product.dto.ProductResponse;
 import com.orderly.api.product.entity.Product;
+import com.orderly.api.product.entity.ProductCategory;
 import com.orderly.api.product.repository.ProductRepository;
 import com.orderly.api.product.repository.ProductSpecifications;
 import java.math.BigDecimal;
@@ -40,13 +41,15 @@ public class ProductService {
             BigDecimal minPrice,
             BigDecimal maxPrice,
             Boolean inStock,
+            String category,
             int page,
             int size,
             String sort
     ) {
         validatePriceRange(minPrice, maxPrice);
         Pageable pageable = buildPageable(page, size, sort);
-        Specification<Product> spec = ProductSpecifications.withFilters(search, minPrice, maxPrice, inStock);
+        Specification<Product> spec =
+                ProductSpecifications.withFilters(search, minPrice, maxPrice, inStock, category);
         Page<ProductResponse> result = productRepository.findAll(spec, pageable).map(ProductResponse::from);
         return PageResponse.from(result);
     }
@@ -133,6 +136,19 @@ public class ProductService {
         product.setStock(request.stock());
         product.setImageUrl(normalizeOptional(request.imageUrl()));
         product.setImagePublicId(normalizeOptional(request.imagePublicId()));
+
+        ProductCategory requested = ProductCategory.parseOrNull(request.category());
+        if (request.category() != null && !request.category().isBlank() && requested == null) {
+            throw ApiException.badRequest(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Unsupported product category: " + request.category()
+            );
+        }
+        if (requested != null) {
+            product.setCategory(requested);
+        } else if (product.getCategory() == null) {
+            product.setCategory(ProductCategory.OTHER);
+        }
     }
 
     private String normalizeOptional(String value) {

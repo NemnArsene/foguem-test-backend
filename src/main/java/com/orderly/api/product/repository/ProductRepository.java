@@ -25,4 +25,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Modifying
     @Query(value = "UPDATE products SET stock = stock + :quantity WHERE id = :id", nativeQuery = true)
     void restoreStockEvenIfDeleted(@Param("id") UUID id, @Param("quantity") int quantity);
+
+    // ---------------------------------------------------------------------
+    // Dashboard KPI aggregations (admin dashboard)
+    // ---------------------------------------------------------------------
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.stock = 0")
+    long countOutOfStock();
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.stock > 0 AND p.stock <= :threshold")
+    long countLowStock(@Param("threshold") int threshold);
 }
